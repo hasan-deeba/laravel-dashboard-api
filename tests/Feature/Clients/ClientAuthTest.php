@@ -226,7 +226,8 @@ class ClientAuthTest extends TestCase
             'password' => 'password123',
         ]);
 
-        $response->assertStatus(403);
+        $response->assertStatus(403)
+            ->assertJsonPath('error_code', 'ACCOUNT_NOT_VERIFIED');
 
         // A fresh registration code is issued to help the client verify.
         $this->assertDatabaseHas('users_otp_codes', [
@@ -274,6 +275,15 @@ class ClientAuthTest extends TestCase
             ->getJson('/api/me')
             ->assertOk()
             ->assertJsonPath('data.email', 'hasan@example.com');
+    }
+
+    public function test_login_returns_error_code_when_user_is_not_found(): void
+    {
+        $this->postJson('/api/login', [
+            'email' => 'missing@example.com',
+            'password' => 'password123',
+        ])->assertStatus(404)
+            ->assertJsonPath('error_code', 'USER_NOT_FOUND');
     }
 
     public function test_login_fails_with_wrong_password(): void

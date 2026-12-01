@@ -31,9 +31,14 @@ trait ClientApiResponse
     /**
      * Error response: { message } with the HTTP status as the code.
      */
-    protected function errorResponse($message, int $code = 400): JsonResponse
+    protected function errorResponse($message, int $code = 400, ?string $errorCode = null): JsonResponse
     {
-        return response()->json(['message' => $message], $code);
+        $body = ['message' => $message];
+        if ($errorCode !== null) {
+            $body['error_code'] = $errorCode;
+        }
+
+        return response()->json($body, $code);
     }
 
     /**
@@ -43,6 +48,6 @@ trait ClientApiResponse
     {
         return $result->valid
             ? $this->successResponse($result->message, $result->item, $result->code)
-            : $this->errorResponse($result->message, $result->code);
+            : $this->errorResponse($result->message, $result->code, $result->errorCode);
     }
 }

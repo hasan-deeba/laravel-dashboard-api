@@ -163,7 +163,18 @@ class ClientAuthService
 
         $client = Client::where('email', $data['email'])->first();
 
-        if (!$client || !Hash::check($data['password'], $client->password)) {
+        if (!$client) {
+            RateLimiter::hit($throttleKey, 60);
+
+            return new ResultService(
+                false,
+                404,
+                __('messages.Client not found'),
+                errorCode: 'USER_NOT_FOUND',
+            );
+        }
+
+        if (!Hash::check($data['password'], $client->password)) {
             RateLimiter::hit($throttleKey, 60);
 
             return new ResultService(false, 401, __('messages.These credentials do not match our records'));
@@ -179,7 +190,12 @@ class ClientAuthService
             // Help the client finish registration: send a fresh verification code.
             $this->sendOtp($client, OTPType::REGISTER);
 
-            return new ResultService(false, 403, __('messages.Account not verified'));
+            return new ResultService(
+                false,
+                403,
+                __('messages.Account not verified'),
+                errorCode: 'ACCOUNT_NOT_VERIFIED',
+            );
         }
 
         if (isset($data['device_token'], $data['device_platform'])) {
